@@ -62,11 +62,17 @@ void App::processEvents() {
                 }
             }
             else if (currentState == ScreenState::Playing) {
-                if (keyPressed->scancode == sf::Keyboard::Scancode::F5 ||
-                    keyPressed->scancode == sf::Keyboard::Scancode::S) {
+                if (keyPressed->scancode == sf::Keyboard::Scancode::S) {
                     GameState gs;
                     gs.capture(game.getPaletka(), game.getPilka(), game.getBloki());
-                    gs.saveToFile("zapis.txt");
+                    if (gs.saveToFile("zapis.txt"))
+                        {
+                            std::cout << "Gra zapisana!\n";
+                        }
+                        else
+                        {
+                            std::cout << "Blad zapisu gry!\n";
+                        }
                 }
                 else if (keyPressed->scancode == sf::Keyboard::Scancode::Escape) {
                     currentState = ScreenState::Menu;
@@ -138,22 +144,22 @@ void App::render() {
 
         sf::Text naglowek(font, naglowekStr, 40);
         naglowek.setFillColor(naglowekKolor);
-        naglowek.setPosition({220.f, 120.f});
+        naglowek.setPosition({270.f, 140.f});
         window.draw(naglowek);
 
         sf::Text wynikText(font, "Zdobyte punkty: " + std::to_string(game.getPunkty()), 28);
         wynikText.setFillColor(sf::Color::White);
-        wynikText.setPosition({260.f, 230.f});
+        wynikText.setPosition({250.f, 240.f});
         window.draw(wynikText);
 
         sf::Text czasText(font, "Czas gry: " + std::to_string(game.getCzasSekundy()) + " s", 28);
         czasText.setFillColor(sf::Color::Yellow);
-        czasText.setPosition({260.f, 290.f});
+        czasText.setPosition({250.f, 290.f});
         window.draw(czasText);
 
         sf::Text powrot(font, "Nacisnij ENTER lub ESC, aby wrocic do menu", 20);
         powrot.setFillColor(sf::Color(180, 180, 180));
-        powrot.setPosition({195.f, 430.f});
+        powrot.setPosition({200.f, 400.f});
         window.draw(powrot);
     }
 
