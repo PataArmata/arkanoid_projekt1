@@ -25,7 +25,7 @@ inline Menu::Menu(float width, float height)
 {
     if (!font.openFromFile("arial.ttf"))
     {
-        std::cerr << "BLAD: Nie udalo sie zaladowac czcionki\n";
+        std::cerr << "BLAD - Nie udalo sie zaladowac czcionki\n";
         return;
     }
 
