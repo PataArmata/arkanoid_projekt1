@@ -113,7 +113,7 @@ void App::render() {
         game.render(window);
     }
     else if (currentState == ScreenState::Scores) {
-        sf::Text title(font, "OSTATNIE 5 WYNIKOW:", 32);
+        sf::Text title(font, "OSTATNIE WYNIKI:", 32);
         title.setFillColor(sf::Color::Cyan);
         title.setPosition({220.f, 80.f});
         window.draw(title);
@@ -139,7 +139,7 @@ void App::render() {
         window.draw(powrot);
     }
     else if (currentState == ScreenState::Summary) {
-        std::string naglowekStr = game.czyWygrana() ? "WYGRANA! GRATULACJE!" : "KONIEC GRY";
+        std::string naglowekStr = game.czyWygrana() ? "WYGRANA!" : "KONIEC GRY";
         sf::Color naglowekKolor = game.czyWygrana() ? sf::Color::Green : sf::Color::Red;
 
         sf::Text naglowek(font, naglowekStr, 40);
