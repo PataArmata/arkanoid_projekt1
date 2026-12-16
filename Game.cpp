@@ -42,16 +42,7 @@ Game::Game()
             float posX = x * (ROZMIAR_BLOKU_X + 2.f);
             float posY = y * (ROZMIAR_BLOKU_Y + 2.f) + 50.f;
 
-            int L;
-            if (y < 1) {    
-            L = 3;       
-            }
-            else if (y < 3) {    
-                L = 2;   
-            }
-            else { 
-                L = 1;
-            }
+            int L = (y < 1) ? 3 : (y < 3) ? 2 : 1;
 
             bloki.emplace_back(
                 sf::Vector2f(posX, posY),
