@@ -1,7 +1,8 @@
-#include "App.h"
+#include "Game.h"
 
-int main() {
-    App app;
-    app.run();
+int main()
+{
+    Game game;
+    game.run();
     return 0;
 }
