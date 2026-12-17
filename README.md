@@ -32,6 +32,3 @@ Projekt zaliczeniowy implementujący klasyczną grę zręcznościową **Arkanoid
 * **Rozgrywka:** `A` / `D` lub `Strzałka w lewo` / `Strzałka w prawo` – ruch paletki, `S` – zapis gry, `Esc` – powrót do menu.
 
 ## Kompilacja (MinGW / g++ z SFML 3)
-```bash
-g++ main.cpp Game.cpp -o arkanoid.exe -I<sciezka_do_SFML>/include -L<sciezka_do_SFML>/lib -lsfml-graphics -lsfml-window -lsfml-system
-./arkanoid.exe
