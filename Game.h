@@ -5,11 +5,27 @@
 #include "Paletka.h"
 #include "Pilka.h"
 #include "Stone.h"
+#include "Menu.h"
+#include "GameState.h"
+
+enum class ScreenState {
+    Menu,
+    Playing,
+    Scores,
+    Summary,
+    Exit
+};
 
 class Game {
 private:
     float WIDTH = 800.f;
     float HEIGHT = 600.f;
+
+    sf::RenderWindow window;
+    sf::Clock clock;
+    Menu menu;
+    ScreenState currentState;
+    std::vector<int> ostatnieWyniki;
 
     Paletka paletka;
     Pilka pilka;
@@ -24,11 +40,15 @@ private:
     sf::Text tekstPunkty;
     sf::Text tekstCzas;
 
+
+    void processEvents();
+    void update(sf::Time dt);
+    void render();
+
 public:
     Game();
+    void run();
     void reset();
-    void update(sf::Time dt);
-    void render(sf::RenderTarget& target);
 
     bool isGameOver() const { return gameOver; }
     bool czyWygrana() const { return wygrana; }
