@@ -12,7 +12,6 @@ private:
 
 public:
     Menu(float width, float height);
-    ~Menu() = default;
 
     void przesunG();
     void przesunD();
