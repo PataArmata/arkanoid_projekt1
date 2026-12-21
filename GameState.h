@@ -22,15 +22,11 @@ private:
     std::vector<BlockData> blocks;
 
 public:
-    GameState() = default;
 
     void capture(const Paletka& p, const Pilka& b, const std::vector<Stone>& stones);
     bool saveToFile(const std::string& filename) const;
     bool loadFromFile(const std::string& filename);
     void apply(Paletka& p, Pilka& b, std::vector<Stone>& stones, sf::Vector2f blockSize = {98.25f, 25.f}) const;
-
-    static void saveScore(int nowyWynik, const std::string& filename = "wyniki.txt");
-    static std::vector<int> loadScores(const std::string& filename = "wyniki.txt");
 };
 
 #endif
