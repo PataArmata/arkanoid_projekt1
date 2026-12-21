@@ -7,6 +7,8 @@
 #include "Stone.h"
 #include "Menu.h"
 #include "GameState.h"
+#include "Ekrany.h"
+#include "ScoreManager.h"
 
 enum class ScreenState {
     Menu,
@@ -37,9 +39,7 @@ private:
     float czasGry = 0.f;
 
     sf::Font font;
-    sf::Text tekstPunkty;
-    sf::Text tekstCzas;
-
+    Ekrany ekrany;
 
     void processEvents();
     void update(sf::Time dt);
@@ -55,7 +55,7 @@ public:
     int getPunkty() const { return punkty; }
     int getCzasSekundy() const { return static_cast<int>(czasGry); }
 
-    Paletka& getPaletka() { return paletka; }
-    Pilka& getPilka() { return pilka; }
+    const Paletka& getPaletka() const { return paletka; }
+    const Pilka& getPilka() const { return pilka; }
     std::vector<Stone>& getBloki() { return bloki; }
 };
