@@ -8,18 +8,11 @@ Game::Game()
       currentState(ScreenState::Menu),
       paletka(400.f, 550.f, 100.f, 20.f, 8.f),
       pilka(400.f, 350.f, 4.f, -4.f, 8.f),
-      tekstPunkty(font, "Punkty: 0", 20),
-      tekstCzas(font, "Czas: 0 s", 20)
+      ekrany(font)
 {
     window.setFramerateLimit(60);
 
-    if (font.openFromFile("arial.ttf")) {
-        tekstPunkty.setFillColor(sf::Color::White);
-        tekstPunkty.setPosition({15.f, 10.f});
-
-        tekstCzas.setFillColor(sf::Color::Yellow);
-        tekstCzas.setPosition({670.f, 10.f});
-    } else {
+    if (!font.openFromFile("arial.ttf")) {
         std::cerr << "BLAD: Nie udalo sie zaladowac arial.ttf!\n";
     }
 
@@ -42,8 +35,7 @@ void Game::reset() {
     czasGry = 0.f;
     frameCounter = 0;
 
-    tekstPunkty.setString("Punkty: 0");
-    tekstCzas.setString("Czas: 0 s");
+    ekrany.aktualizujHUD(0, 0);
 
     paletka.setPosition({400.f, 550.f});
     pilka.reset({400.f, 350.f}, {4.f, -4.f});
@@ -103,7 +95,7 @@ void Game::processEvents() {
                         }
                     }
                     else if (wybrane == 2) {
-                        ostatnieWyniki = GameState::loadScores("wyniki.txt");
+                        ostatnieWyniki = ScoreManager::loadScores("wyniki.txt");
                         currentState = ScreenState::Scores;
                     }
                     else if (wybrane == 3) {
@@ -146,7 +138,6 @@ void Game::update(sf::Time dt) {
 
     czasGry += dt.asSeconds();
     int sekundy = static_cast<int>(czasGry);
-    tekstCzas.setString("Czas: " + std::to_string(sekundy) + " s");
 
     paletka.update(WIDTH);
     pilka.update(WIDTH, HEIGHT);
@@ -158,10 +149,11 @@ void Game::update(sf::Time dt) {
     for (auto& blok : bloki) {
         if (pilka.collideBlock(blok)) {
             punkty += 10;
-            tekstPunkty.setString("Punkty: " + std::to_string(punkty));
             break;
         }
     }
+
+    ekrany.aktualizujHUD(punkty, sekundy);
 
     bloki.erase(
         std::remove_if(bloki.begin(), bloki.end(),
@@ -173,7 +165,7 @@ void Game::update(sf::Time dt) {
         std::cout << "WYGRANA! KONIEC GRY\n";
         wygrana = true;
         gameOver = true;
-        GameState::saveScore(punkty, "wyniki.txt");
+        ScoreManager::saveScore(punkty, "wyniki.txt");
         currentState = ScreenState::Summary;
     }
 
@@ -181,7 +173,7 @@ void Game::update(sf::Time dt) {
         std::cout << "MISS! KONIEC GRY\n";
         wygrana = false;
         gameOver = true;
-        GameState::saveScore(punkty, "wyniki.txt");
+        ScoreManager::saveScore(punkty, "wyniki.txt");
         currentState = ScreenState::Summary;
     }
 
@@ -206,58 +198,13 @@ void Game::render() {
             blok.draw(window);
         }
 
-        window.draw(tekstPunkty);
-        window.draw(tekstCzas);
+        ekrany.rysujHUD(window);
     }
     else if (currentState == ScreenState::Scores) {
-        sf::Text title(font, "OSTATNIE 5 WYNIKOW:", 32);
-        title.setFillColor(sf::Color::Cyan);
-        title.setPosition({220.f, 80.f});
-        window.draw(title);
-
-        if (ostatnieWyniki.empty()) {
-            sf::Text brak(font, "Brak zapisanych wynikow.", 24);
-            brak.setFillColor(sf::Color::White);
-            brak.setPosition({250.f, 200.f});
-            window.draw(brak);
-        } else {
-            for (size_t i = 0; i < ostatnieWyniki.size(); ++i) {
-                std::string linia = std::to_string(i + 1) + ". " + std::to_string(ostatnieWyniki[i]) + " pkt";
-                sf::Text wynikText(font, linia, 26);
-                wynikText.setFillColor(sf::Color::White);
-                wynikText.setPosition({310.f, 160.f + i * 50.f});
-                window.draw(wynikText);
-            }
-        }
-
-        sf::Text powrot(font, "Nacisnij ESC, aby wrocic do menu", 20);
-        powrot.setFillColor(sf::Color(180, 180, 180));
-        powrot.setPosition({240.f, 480.f});
-        window.draw(powrot);
+        ekrany.rysujWyniki(window, ostatnieWyniki);
     }
     else if (currentState == ScreenState::Summary) {
-        std::string naglowekStr = wygrana ? "WYGRANA! GRATULACJE!" : "KONIEC GRY";
-        sf::Color naglowekKolor = wygrana ? sf::Color::Green : sf::Color::Red;
-
-        sf::Text naglowek(font, naglowekStr, 40);
-        naglowek.setFillColor(naglowekKolor);
-        naglowek.setPosition({220.f, 120.f});
-        window.draw(naglowek);
-
-        sf::Text wynikText(font, "Zdobyte punkty: " + std::to_string(punkty), 28);
-        wynikText.setFillColor(sf::Color::White);
-        wynikText.setPosition({260.f, 230.f});
-        window.draw(wynikText);
-
-        sf::Text czasText(font, "Czas gry: " + std::to_string(getCzasSekundy()) + " s", 28);
-        czasText.setFillColor(sf::Color::Yellow);
-        czasText.setPosition({260.f, 290.f});
-        window.draw(czasText);
-
-        sf::Text powrot(font, "Nacisnij ENTER lub ESC, aby wrocic do menu", 20);
-        powrot.setFillColor(sf::Color(180, 180, 180));
-        powrot.setPosition({195.f, 430.f});
-        window.draw(powrot);
+        ekrany.rysujPodsumowanie(window, wygrana, punkty, getCzasSekundy());
     }
 
     window.display();
