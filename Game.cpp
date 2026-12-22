@@ -1,6 +1,5 @@
 #include "Game.h"
 #include <iostream>
-#include <algorithm>
 
 Game::Game()
     : window(sf::VideoMode({800, 600}), "Projekt 1. - Arkanoid"),
@@ -29,39 +28,26 @@ void Game::run() {
 }
 
 void Game::reset() {
-    gameOver = false;
-    wygrana = false;
-    punkty = 0;
-    czasGry = 0.f;
-    frameCounter = 0;
-
+    result = GameResult::InProgress;
+    score.reset();
+    timer.reset();
     ekrany.aktualizujHUD(0, 0);
 
     paletka.setPosition({400.f, 550.f});
     pilka.reset({400.f, 350.f}, {4.f, -4.f});
 
-    bloki.clear();
+    board.reset(WIDTH);
+}
 
-    const int ILOSC_KOLUMN = 8;
-    const int ILOSC_WIERSZY = 7;
-    const float ROZMIAR_BLOKU_Y = 25.f;
-    const float ROZMIAR_BLOKU_X = (WIDTH - (ILOSC_KOLUMN - 1) * 2.f) / ILOSC_KOLUMN;
+void Game::finishGame(GameResult finalResult) {
+    result = finalResult;
+    ScoreManager::saveScore(score.getPoints(), "wyniki.txt");
+    currentState = ScreenState::Summary;
 
-    bloki.reserve(ILOSC_KOLUMN * ILOSC_WIERSZY);
-
-    for (int y = 0; y < ILOSC_WIERSZY; y++) {
-        for (int x = 0; x < ILOSC_KOLUMN; x++) {
-            float posX = x * (ROZMIAR_BLOKU_X + 2.f);
-            float posY = y * (ROZMIAR_BLOKU_Y + 2.f) + 50.f;
-
-            int L = (y < 1) ? 3 : (y < 3) ? 2 : 1;
-
-            bloki.emplace_back(
-                sf::Vector2f(posX, posY),
-                sf::Vector2f(ROZMIAR_BLOKU_X, ROZMIAR_BLOKU_Y),
-                L
-            );
-        }
+    if (finalResult == GameResult::Wygrana) {
+        std::cout << "WYGRANA! KONIEC GRY\n";
+    } else {
+        std::cout << "MISS! KONIEC GRY\n";
     }
 }
 
@@ -90,7 +76,7 @@ void Game::processEvents() {
                         GameState gs;
                         if (gs.loadFromFile("zapis.txt")) {
                             reset();
-                            gs.apply(paletka, pilka, bloki);
+                            gs.apply(paletka, pilka, board.getBlocks());
                             currentState = ScreenState::Playing;
                         }
                     }
@@ -106,7 +92,7 @@ void Game::processEvents() {
             else if (currentState == ScreenState::Playing) {
                 if (keyPressed->scancode == sf::Keyboard::Scancode::S) {
                     GameState gs;
-                    gs.capture(paletka, pilka, bloki);
+                    gs.capture(paletka, pilka, board.getBlocks());
                     if (gs.saveToFile("zapis.txt")) {
                         std::cout << "Gra zapisana!\n";
                     } else {
@@ -134,53 +120,33 @@ void Game::processEvents() {
 
 void Game::update(sf::Time dt) {
     if (currentState != ScreenState::Playing) return;
-    if (gameOver) return;
+    if (result != GameResult::InProgress) return;
 
-    czasGry += dt.asSeconds();
-    int sekundy = static_cast<int>(czasGry);
+    timer.update(dt.asSeconds());
 
     paletka.update(WIDTH);
-    pilka.update(WIDTH, HEIGHT);
+    pilka.move();
+    collisionSystem.resolveBallWalls(pilka, WIDTH, HEIGHT);
+    collisionSystem.resolveBallPaddle(pilka, paletka);
 
-    if (pilka.collidePaddle(paletka)) {
-        std::cout << "HIT PADDLE\n";
-    }
-
-    for (auto& blok : bloki) {
-        if (pilka.collideBlock(blok)) {
-            punkty += 10;
+    for (auto& blok : board.getBlocks()) {
+        if (collisionSystem.resolveBallBlock(pilka, blok)) {
+            score.registerHit();
             break;
         }
     }
 
-    ekrany.aktualizujHUD(punkty, sekundy);
+    ekrany.aktualizujHUD(score.getPoints(), timer.getSeconds());
+    board.removeDestroyed();
 
-    bloki.erase(
-        std::remove_if(bloki.begin(), bloki.end(),
-                       [](const Stone& blok) { return blok.isDestroyed(); }),
-        bloki.end()
-    );
-
-    if (bloki.empty()) {
-        std::cout << "WYGRANA! KONIEC GRY\n";
-        wygrana = true;
-        gameOver = true;
-        ScoreManager::saveScore(punkty, "wyniki.txt");
-        currentState = ScreenState::Summary;
+    if (board.isEmpty()) {
+        finishGame(GameResult::Wygrana);
+        return;
     }
 
     if (pilka.getY() - pilka.getRadius() > HEIGHT) {
-        std::cout << "MISS! KONIEC GRY\n";
-        wygrana = false;
-        gameOver = true;
-        ScoreManager::saveScore(punkty, "wyniki.txt");
-        currentState = ScreenState::Summary;
-    }
-
-    frameCounter++;
-    if (frameCounter % 30 == 0) {
-        std::cout << "x=" << pilka.getX() << " y=" << pilka.getY()
-                  << " vx=" << pilka.getVx() << " vy=" << pilka.getVy() << std::endl;
+        finishGame(GameResult::Przegrana);
+        return;
     }
 }
 
@@ -193,18 +159,14 @@ void Game::render() {
     else if (currentState == ScreenState::Playing) {
         paletka.draw(window);
         pilka.draw(window);
-
-        for (const auto& blok : bloki) {
-            blok.draw(window);
-        }
-
+        board.draw(window);
         ekrany.rysujHUD(window);
     }
     else if (currentState == ScreenState::Scores) {
         ekrany.rysujWyniki(window, ostatnieWyniki);
     }
     else if (currentState == ScreenState::Summary) {
-        ekrany.rysujPodsumowanie(window, wygrana, punkty, getCzasSekundy());
+        ekrany.rysujPodsumowanie(window, czyWygrana(), score.getPoints(), timer.getSeconds());
     }
 
     window.display();
