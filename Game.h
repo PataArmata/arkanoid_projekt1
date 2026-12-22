@@ -4,11 +4,14 @@
 #include <string>
 #include "Paletka.h"
 #include "Pilka.h"
-#include "Stone.h"
 #include "Menu.h"
 #include "GameState.h"
 #include "Ekrany.h"
 #include "ScoreManager.h"
+#include "Board.h"
+#include "Score.h"
+#include "GameTimer.h"
+#include "CollisionSystem.h"
 
 enum class ScreenState {
     Menu,
@@ -16,6 +19,12 @@ enum class ScreenState {
     Scores,
     Summary,
     Exit
+};
+
+enum class GameResult {
+    InProgress,
+    Wygrana,
+    Przegrana
 };
 
 class Game {
@@ -27,16 +36,15 @@ private:
     sf::Clock clock;
     Menu menu;
     ScreenState currentState;
+    GameResult result = GameResult::InProgress;
     std::vector<int> ostatnieWyniki;
 
     Paletka paletka;
     Pilka pilka;
-    std::vector<Stone> bloki;
-    bool gameOver = false;
-    bool wygrana = false;
-    int punkty = 0;
-    int frameCounter = 0;
-    float czasGry = 0.f;
+    Board board;
+    Score score;
+    GameTimer timer;
+    CollisionSystem collisionSystem;
 
     sf::Font font;
     Ekrany ekrany;
@@ -44,18 +52,15 @@ private:
     void processEvents();
     void update(sf::Time dt);
     void render();
+    void finishGame(GameResult finalResult);
 
 public:
     Game();
     void run();
     void reset();
 
-    bool isGameOver() const { return gameOver; }
-    bool czyWygrana() const { return wygrana; }
-    int getPunkty() const { return punkty; }
-    int getCzasSekundy() const { return static_cast<int>(czasGry); }
-
-    const Paletka& getPaletka() const { return paletka; }
-    const Pilka& getPilka() const { return pilka; }
-    std::vector<Stone>& getBloki() { return bloki; }
+    bool isGameOver() const { return result != GameResult::InProgress; }
+    bool czyWygrana() const { return result == GameResult::Wygrana; }
+    int getPunkty() const { return score.getPoints(); }
+    int getCzasSekundy() const { return timer.getSeconds(); }
 };
