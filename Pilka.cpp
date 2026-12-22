@@ -1,5 +1,4 @@
 #include "Pilka.h"
-#include <cmath>
 
 Pilka::Pilka(float sx, float sy, float svx, float svy, float sradius)
     : x(sx), y(sy), vx(svx), vy(svy), radius(sradius) {
@@ -21,66 +20,6 @@ void Pilka::bounceX() {
 
 void Pilka::bounceY() {
     vy = -vy;
-}
-
-void Pilka::collideWalls(float width, float height) {
-    if (x - radius <= 0.f) {
-        bounceX();
-        x = radius;
-    }
-    else if (x + radius >= width) {
-        bounceX();
-        x = width - radius;
-    }
-
-    if (y - radius <= 0.f) {
-        bounceY();
-        y = radius;
-    }
-}
-
-bool Pilka::collidePaddle(const Paletka& p) {
-    float palX = p.getX();
-    float palY = p.getY();
-    float palW = p.getSzerokosc();
-    float palH = p.getWysokosc();
-
-    bool horizontal = (x >= palX - palW / 2.f) && (x <= palX + palW / 2.f);
-    bool vertical = ((y + radius) >= (palY - palH / 2.f)) && ((y - radius) < (palY - palH / 2.f));
-
-    if (horizontal && vertical) {
-        vy = -std::abs(vy);
-        y = (palY - palH / 2.f) - radius;
-        shape.setPosition({x, y});
-        return true;
-    }
-    return false;
-}
-
-bool Pilka::collideBlock(Stone& blok) {
-    if (blok.isDestroyed()) {
-        return false;
-    }
-
-    float bx = blok.getPosition().x;
-    float by = blok.getPosition().y;
-    float bw = blok.getSize().x;
-    float bh = blok.getSize().y;
-
-    bool wZakresieX = (x + radius >= bx) && (x - radius <= bx + bw);
-    bool wZakresieY = (y + radius >= by) && (y - radius <= by + bh);
-
-    if (wZakresieX && wZakresieY) {
-        blok.trafienie();
-        vy = -vy;
-        return true;
-    }
-    return false;
-}
-
-void Pilka::update(float windowWidth, float windowHeight) {
-    move();
-    collideWalls(windowWidth, windowHeight);
 }
 
 void Pilka::draw(sf::RenderTarget& target) const {
